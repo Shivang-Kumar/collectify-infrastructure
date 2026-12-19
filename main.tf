@@ -63,6 +63,69 @@ resource "aws_s3_bucket_public_access_block" "terraform_state" {
 
 
 
+resource "aws_vpc" "collectify" {
+  cidr_block           = "10.50.0.0/16"
+  enable_dns_support   = true
+  enable_dns_hostnames = true
+
+  tags = {
+    Name        = "collectify-vpc"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
+
+
+
+resource "aws_subnet" "public_1" {
+  vpc_id                  = aws_vpc.collectify.id
+  cidr_block              = "10.50.1.0/24"
+  availability_zone       = "eu-north-1a"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "collectify-public-subnet-1"
+    Type = "public"
+  }
+}
+
+resource "aws_subnet" "public_2" {
+  vpc_id                  = aws_vpc.collectify.id
+  cidr_block              = "10.50.2.0/24"
+  availability_zone       = "eu-north-1b"
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "collectify-public-subnet-2"
+    Type = "public"
+  }
+}
+
+
+resource "aws_subnet" "private_1" {
+  vpc_id            = aws_vpc.collectify.id
+  cidr_block        = "10.50.11.0/24"
+  availability_zone = "eu-north-1a"
+
+  tags = {
+    Name = "collectify-private-subnet-1"
+    Type = "private"
+  }
+}
+
+resource "aws_subnet" "private_2" {
+  vpc_id            = aws_vpc.collectify.id
+  cidr_block        = "10.50.12.0/24"
+  availability_zone = "eu-north-1b"
+
+  tags = {
+    Name = "collectify-private-subnet-2"
+    Type = "private"
+  }
+}
+
+
+
 data "aws_caller_identity" "current" {}
 
 output "aws_account_id" {
