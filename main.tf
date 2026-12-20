@@ -131,3 +131,14 @@ data "aws_caller_identity" "current" {}
 output "aws_account_id" {
   value = data.aws_caller_identity.current.account_id
 }
+
+
+resource "aws_internet_gateway" "collectify" {
+  vpc_id = aws_vpc.collectify.id
+
+  tags = {
+    Name        = "collectify-igw"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
