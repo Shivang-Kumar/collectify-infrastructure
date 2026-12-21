@@ -24,42 +24,8 @@ provider "aws" {
 
 
 
-resource "aws_s3_bucket" "terraform_state" {
-  bucket = "collectify-terraform-state-173322644047-eu-north-1"
 
-  tags = {
-    Name        = "collectify-terraform-state"
-    Environment = "learning"
-    Purpose     = "Terraform remote state"
-  }
-}
 
-resource "aws_s3_bucket_versioning" "terraform_state" {
-  bucket = aws_s3_bucket.terraform_state.id
-
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "terraform_state" {
-  bucket = aws_s3_bucket.terraform_state.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "terraform_state" {
-  bucket = aws_s3_bucket.terraform_state.id
-
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
 
 
 
@@ -141,4 +107,77 @@ resource "aws_internet_gateway" "collectify" {
     Environment = "learning"
     Project     = "collectify"
   }
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.collectify.id
+
+  tags = {
+    Name        = "collectify-public-rt"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
+resource "aws_route" "public_internet" {
+  route_table_id         = aws_route_table.public.id
+  destination_cidr_block = "0.0.0.0/0"
+  gateway_id             = aws_internet_gateway.collectify.id
+}
+
+resource "aws_route_table_association" "public_1" {
+  subnet_id      = aws_subnet.public_1.id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table_association" "public_2" {
+  subnet_id      = aws_subnet.public_2.id
+  route_table_id = aws_route_table.public.id
+}
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.collectify.id
+
+  tags = {
+    Name        = "collectify-private-rt"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
+
+resource "aws_route_table_association" "private_1" {
+  subnet_id      = aws_subnet.private_1.id
+  route_table_id = aws_route_table.private.id
+}
+
+resource "aws_route_table_association" "private_2" {
+  subnet_id      = aws_subnet.private_2.id
+  route_table_id = aws_route_table.private.id
+}
+
+resource "aws_eip" "nat" {
+  domain = "vpc"
+
+  tags = {
+    Name        = "collectify-nat-eip"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
+
+resource "aws_nat_gateway" "collectify" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.public_1.id
+
+  tags = {
+    Name        = "collectify-nat-gateway"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+
+  depends_on = [aws_internet_gateway.collectify]
+}
+
+resource "aws_route" "private_nat" {
+  route_table_id         = aws_route_table.private.id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.collectify.id
 }
