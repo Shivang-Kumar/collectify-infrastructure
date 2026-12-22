@@ -181,3 +181,47 @@ resource "aws_route" "private_nat" {
   destination_cidr_block = "0.0.0.0/0"
   nat_gateway_id         = aws_nat_gateway.collectify.id
 }
+
+resource "aws_security_group" "eks_nodes" {
+  name        = "collectify-eks-nodes-sg"
+  description = "Security group for Collectify EKS worker nodes"
+  vpc_id      = aws_vpc.collectify.id
+
+   tags = {
+    Name        = "collectify-eks_nodes-sg"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
+
+resource "aws_security_group" "mysql" {
+  name        = "collectify-mysql-sg"
+  description = "Security group for Collectify MySQL"
+  vpc_id      = aws_vpc.collectify.id
+
+  egress = []
+  
+  tags = {
+    Name        = "collectify-mysql-sg"
+    Environment = "learning"
+    Project     = "collectify"
+  }
+}
+
+resource "aws_vpc_security_group_ingress_rule" "mysql_from_eks" {
+  security_group_id            = aws_security_group.mysql.id
+  referenced_security_group_id = aws_security_group.eks_nodes.id
+
+  description = "Allow MySQL access from EKS worker nodes"
+  ip_protocol = "tcp"
+  from_port   = 3306
+  to_port     = 3306
+}
+
+resource "aws_vpc_security_group_ingress_rule" "eks_nodes_self" {
+  security_group_id            = aws_security_group.eks_nodes.id
+  referenced_security_group_id = aws_security_group.eks_nodes.id
+
+  description = "Allow communication between EKS worker nodes"
+  ip_protocol = "-1"
+}
