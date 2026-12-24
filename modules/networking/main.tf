@@ -1,52 +1,22 @@
-terraform {
-  required_version = ">= 1.5.0"
 
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
-  }
-  backend "s3" {
-  bucket       = "collectify-terraform-state-173322644047-eu-north-1"
-  key          = "collectify/terraform.tfstate"
-  region       = "eu-north-1"
-  profile      = "collectify"
-  encrypt      = true
-  use_lockfile = true
-}
-}
-
-provider "aws" {
-  region  = "eu-north-1"
-  profile = "collectify"
-}
-
-
-
-
-
-
-
-
+# VPC
 resource "aws_vpc" "collectify" {
-  cidr_block           = "10.50.0.0/16"
+  cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 
   tags = {
     Name        = "collectify-vpc"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
 
-
-
+# Public subnets
 resource "aws_subnet" "public_1" {
   vpc_id                  = aws_vpc.collectify.id
-  cidr_block              = "10.50.1.0/24"
-  availability_zone       = "eu-north-1a"
+  cidr_block              = var.public_subnet_cidrs[0]
+  availability_zone       = var.availability_zones[0]
   map_public_ip_on_launch = true
 
   tags = {
@@ -57,8 +27,8 @@ resource "aws_subnet" "public_1" {
 
 resource "aws_subnet" "public_2" {
   vpc_id                  = aws_vpc.collectify.id
-  cidr_block              = "10.50.2.0/24"
-  availability_zone       = "eu-north-1b"
+  cidr_block              = var.public_subnet_cidrs[1]
+  availability_zone       = var.availability_zones[1]
   map_public_ip_on_launch = true
 
   tags = {
@@ -67,11 +37,11 @@ resource "aws_subnet" "public_2" {
   }
 }
 
-
+# Private subnets
 resource "aws_subnet" "private_1" {
   vpc_id            = aws_vpc.collectify.id
-  cidr_block        = "10.50.11.0/24"
-  availability_zone = "eu-north-1a"
+  cidr_block        = var.private_subnet_cidrs[0]
+  availability_zone = var.availability_zones[0]
 
   tags = {
     Name = "collectify-private-subnet-1"
@@ -81,8 +51,8 @@ resource "aws_subnet" "private_1" {
 
 resource "aws_subnet" "private_2" {
   vpc_id            = aws_vpc.collectify.id
-  cidr_block        = "10.50.12.0/24"
-  availability_zone = "eu-north-1b"
+  cidr_block        = var.private_subnet_cidrs[1]
+  availability_zone = var.availability_zones[1]
 
   tags = {
     Name = "collectify-private-subnet-2"
@@ -90,34 +60,28 @@ resource "aws_subnet" "private_2" {
   }
 }
 
-
-
-data "aws_caller_identity" "current" {}
-
-output "aws_account_id" {
-  value = data.aws_caller_identity.current.account_id
-}
-
-
+# Internet Gateway
 resource "aws_internet_gateway" "collectify" {
   vpc_id = aws_vpc.collectify.id
 
   tags = {
     Name        = "collectify-igw"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
 
+# Public route table and routes
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.collectify.id
 
   tags = {
     Name        = "collectify-public-rt"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
+
 resource "aws_route" "public_internet" {
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
@@ -133,13 +97,15 @@ resource "aws_route_table_association" "public_2" {
   subnet_id      = aws_subnet.public_2.id
   route_table_id = aws_route_table.public.id
 }
+
+# Private route table and associations
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.collectify.id
 
   tags = {
     Name        = "collectify-private-rt"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
 
@@ -153,13 +119,14 @@ resource "aws_route_table_association" "private_2" {
   route_table_id = aws_route_table.private.id
 }
 
+# NAT Gateway and Elastic IP
 resource "aws_eip" "nat" {
   domain = "vpc"
 
   tags = {
     Name        = "collectify-nat-eip"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
 
@@ -169,8 +136,8 @@ resource "aws_nat_gateway" "collectify" {
 
   tags = {
     Name        = "collectify-nat-gateway"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 
   depends_on = [aws_internet_gateway.collectify]
@@ -182,15 +149,16 @@ resource "aws_route" "private_nat" {
   nat_gateway_id         = aws_nat_gateway.collectify.id
 }
 
+# Security groups
 resource "aws_security_group" "eks_nodes" {
   name        = "collectify-eks-nodes-sg"
   description = "Security group for Collectify EKS worker nodes"
   vpc_id      = aws_vpc.collectify.id
 
-   tags = {
+  tags = {
     Name        = "collectify-eks_nodes-sg"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
 
@@ -200,11 +168,11 @@ resource "aws_security_group" "mysql" {
   vpc_id      = aws_vpc.collectify.id
 
   egress = []
-  
+
   tags = {
     Name        = "collectify-mysql-sg"
-    Environment = "learning"
-    Project     = "collectify"
+    Environment = var.environment
+    Project     = var.project
   }
 }
 
