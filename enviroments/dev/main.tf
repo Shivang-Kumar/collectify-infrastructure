@@ -38,6 +38,14 @@ module "networking" {
   environment = "dev"
 }
 
+
+module "ecr" {
+  source = "../../modules/ecr"
+
+  project     = "collectify"
+  environment = "dev"
+}
+
 data "aws_caller_identity" "current" {}
 
 output "aws_account_id" {
