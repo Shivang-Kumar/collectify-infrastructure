@@ -22,3 +22,16 @@ output "mysql_security_group_id" {
   description = "ID of the MySQL security group"
   value       = module.networking.mysql_security_group_id
 }   
+
+
+output "ecr_repository_name" {
+  value = module.ecr.repository_name
+}
+
+output "ecr_repository_arn" {
+  value = module.ecr.repository_arn
+}
+
+output "ecr_repository_url" {
+  value = module.ecr.repository_url
+}
