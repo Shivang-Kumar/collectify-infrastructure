@@ -11,5 +11,5 @@ output "role_name" {
 
 output "policy_arn" {
   description = "ARN of the created IAM permissions policy"
-  value       = aws_iam_policy.this.arn
+  value       = try(aws_iam_policy.this[0].arn, null)
 }

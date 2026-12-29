@@ -51,3 +51,29 @@ data "aws_caller_identity" "current" {}
 output "aws_account_id" {
   value = data.aws_caller_identity.current.account_id
 }
+
+
+data "aws_iam_policy_document" "eks_cluster_trust" {
+  statement {
+    effect = "Allow"
+
+    principals {
+      type        = "Service"
+      identifiers = ["eks.amazonaws.com"]
+    }
+
+    actions = ["sts:AssumeRole"]
+  }
+}
+
+module "eks_cluster_iam" {
+  source = "../../modules/iam"
+
+  role_name    = "collectify-dev-eks-cluster-role"
+  trust_policy = data.aws_iam_policy_document.eks_cluster_trust.json
+
+  managed_policy_arns = [
+    "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+  ]
+}
+
